@@ -1,0 +1,616 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Console Combat Title Maker</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cinzel+Decorative:wght@700;900&family=Grenze+Gotisch:wght@500;700;900&family=Grenze:wght@700&family=Metamorphous&family=Pirata+One&family=MedievalSharp&family=Almendra+Display&family=New+Rocker&family=UnifrakturMaguntia&family=Germania+One&family=Uncial+Antiqua&family=Eagle+Lake&family=Jost:wght@400;500;600&display=swap">
+<style>
+  /* Layout: a dark "night sky" stage up top where the title renders on canvas,
+     a compact control rail below. Single committed dark theme — this is a
+     game-title stage, like an arcade screen. */
+  :root {
+    --void: #050a18;
+    --deep: #0a1430;
+    --mid: #122352;
+    --sky-glow: #3d6ff0;
+    --ink: #eaf0ff;
+    --ink-dim: #8fa3d6;
+    --silver-hi: #ffffff;
+    --silver-lo: #7d8db8;
+    --panel: #0d1838;
+    --panel-edge: #24386e;
+    --accent: #ffd36b;
+    color-scheme: dark;
+    --display: "Cinzel", "Trajan Pro", Georgia, serif;
+    --body: "Jost", system-ui, -apple-system, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  img { max-width: 100%; }
+  body {
+    background: var(--void);
+    color: var(--ink);
+    font-family: var(--body);
+    min-height: 100%;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 20px 36px;
+  }
+  .wrap { max-width: 920px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; }
+
+  header { text-align: center; display: flex; flex-direction: column; gap: 4px; }
+  header h1 {
+    font-family: var(--display);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    font-size: clamp(1.15rem, 3.4vw, 1.55rem);
+    margin: 0;
+    color: var(--ink);
+    text-wrap: balance;
+  }
+  header p {
+    margin: 0;
+    color: var(--ink-dim);
+    font-size: 0.82rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  /* The stage where the title renders */
+  .stage {
+    position: relative;
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1px solid var(--panel-edge);
+    background:
+      radial-gradient(130% 90% at 50% 8%, rgba(61,111,240,0.28), transparent 60%),
+      radial-gradient(90% 70% at 50% 100%, rgba(18,35,82,0.9), transparent 70%),
+      linear-gradient(180deg, var(--deep) 0%, var(--void) 100%);
+    box-shadow: inset 0 0 80px rgba(0,0,0,0.55);
+    aspect-ratio: 16 / 9;
+    max-width: 100%;
+  }
+  #titleCanvas { display: block; width: 100%; height: 100%; }
+
+  .controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  @media (max-width: 560px) { .controls { grid-template-columns: 1fr; } }
+
+  .field { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+  .field.full { grid-column: 1 / -1; }
+  label {
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-dim);
+  }
+  input[type="text"] {
+    width: 100%;
+    background: var(--panel);
+    border: 1px solid var(--panel-edge);
+    border-radius: 9px;
+    color: var(--ink);
+    padding: 11px 13px;
+    font-family: var(--body);
+    font-size: 1rem;
+  }
+  input[type="text"]:focus-visible { outline: 2px solid var(--sky-glow); outline-offset: 1px; }
+
+  .styleRow { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    flex: 1 1 auto;
+    min-width: 92px;
+    background: var(--panel);
+    border: 1px solid var(--panel-edge);
+    color: var(--ink-dim);
+    border-radius: 9px;
+    padding: 9px 6px;
+    font-family: var(--body);
+    font-size: 0.8rem;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    transition: border-color .15s, color .15s, background .15s;
+  }
+  .chip[aria-pressed="true"] {
+    border-color: var(--sky-glow);
+    color: var(--ink);
+    background: linear-gradient(180deg, rgba(61,111,240,0.22), rgba(61,111,240,0.08));
+    box-shadow: 0 0 14px rgba(61,111,240,0.25);
+  }
+  .chip:focus-visible { outline: 2px solid var(--sky-glow); outline-offset: 1px; }
+
+  .sliderRow { display: flex; align-items: center; gap: 10px; }
+  input[type="range"] { flex: 1; min-width: 0; accent-color: var(--sky-glow); }
+  .sliderRow .val { font-variant-numeric: tabular-nums; color: var(--ink-dim); font-size: 0.8rem; width: 2.8em; text-align: right; }
+
+  .toggleRow { display: flex; flex-wrap: wrap; gap: 8px; }
+  .toggle {
+    display: inline-flex; align-items: center; gap: 7px;
+    background: var(--panel); border: 1px solid var(--panel-edge);
+    border-radius: 9px; padding: 8px 11px; font-size: 0.8rem; color: var(--ink-dim);
+    cursor: pointer;
+  }
+  .toggle input { accent-color: var(--sky-glow); }
+  .toggle.on { color: var(--ink); border-color: var(--panel-edge); }
+
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; grid-column: 1 / -1; }
+  button.act {
+    flex: 1 1 auto;
+    min-width: 140px;
+    border: none;
+    border-radius: 10px;
+    padding: 13px 16px;
+    font-family: var(--display);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    font-size: 0.95rem;
+    cursor: pointer;
+    color: #05112e;
+    background: linear-gradient(180deg, #fbfdff 0%, #c6d6ff 48%, #8ea8ea 100%);
+    box-shadow: 0 2px 0 rgba(0,0,0,0.3), 0 0 18px rgba(142,168,234,0.35);
+  }
+  button.act.ghost {
+    color: var(--ink);
+    background: var(--panel);
+    border: 1px solid var(--panel-edge);
+    box-shadow: none;
+    font-family: var(--body);
+    font-weight: 500;
+    letter-spacing: 0.03em;
+  }
+  button.act:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  button.act:active { transform: translateY(1px); }
+
+  .note { grid-column: 1/-1; color: var(--ink-dim); font-size: 0.76rem; line-height: 1.5; text-align: center; }
+  .bgPick { display: flex; gap: 8px; flex-wrap: wrap; }
+  .swatch {
+    width: 30px; height: 30px; border-radius: 7px; cursor: pointer;
+    border: 2px solid var(--panel-edge);
+  }
+  .swatch[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 10px rgba(255,211,107,0.5); }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <h1>Console Combat Title Maker</h1>
+    <p>Kingdom-of-light title treatment</p>
+  </header>
+
+  <div class="stage">
+    <canvas id="titleCanvas" width="1280" height="720" aria-label="Title preview"></canvas>
+  </div>
+
+  <div class="controls">
+    <div class="field full">
+      <label for="txt">Title text</label>
+      <input id="txt" type="text" value="Console Combat" autocomplete="off" spellcheck="false">
+    </div>
+
+    <div class="field full">
+      <label>Font</label>
+      <div class="styleRow" id="fontRow">
+        <button class="chip" data-font="grenze" aria-pressed="true">Sharp Gothic</button>
+        <button class="chip" data-font="almendra" aria-pressed="false">Spiked</button>
+        <button class="chip" data-font="metamorphous" aria-pressed="false">Fantasy</button>
+        <button class="chip" data-font="cinzeldec" aria-pressed="false">Ornate</button>
+        <button class="chip" data-font="grenzeserif" aria-pressed="false">Edged Serif</button>
+        <button class="chip" data-font="rocker" aria-pressed="false">Rocker</button>
+        <button class="chip" data-font="pirata" aria-pressed="false">Blackletter</button>
+        <button class="chip" data-font="fraktur" aria-pressed="false">Fraktur</button>
+        <button class="chip" data-font="germania" aria-pressed="false">Condensed</button>
+        <button class="chip" data-font="medieval" aria-pressed="false">Medieval</button>
+        <button class="chip" data-font="eaglelake" aria-pressed="false">Carved</button>
+        <button class="chip" data-font="uncial" aria-pressed="false">Celtic</button>
+        <button class="chip" data-font="cinzel" aria-pressed="false">Roman</button>
+      </div>
+    </div>
+
+    <div class="field full">
+      <label>Metal style</label>
+      <div class="styleRow" id="styleRow">
+        <button class="chip" data-style="silver" aria-pressed="true">Silver Chrome</button>
+        <button class="chip" data-style="gold" aria-pressed="false">Royal Gold</button>
+        <button class="chip" data-style="ice" aria-pressed="false">Ice Blue</button>
+        <button class="chip" data-style="shadow" aria-pressed="false">Dark Mode</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="size">Size</label>
+      <div class="sliderRow">
+        <input id="size" type="range" min="60" max="190" value="132">
+        <span class="val" id="sizeVal">132</span>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="glow">Glow</label>
+      <div class="sliderRow">
+        <input id="glow" type="range" min="0" max="60" value="30">
+        <span class="val" id="glowVal">30</span>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="spacing">Letter spacing</label>
+      <div class="sliderRow">
+        <input id="spacing" type="range" min="-6" max="24" value="2">
+        <span class="val" id="spacingVal">2</span>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Extras</label>
+      <div class="toggleRow">
+        <label class="toggle on"><input type="checkbox" id="crown" checked> Crown mark</label>
+        <label class="toggle on"><input type="checkbox" id="twoLine" checked> Stack 2 words</label>
+      </div>
+    </div>
+
+    <div class="field full">
+      <label>Download background</label>
+      <div class="bgPick" id="bgPick">
+        <button class="swatch" data-bg="transparent" aria-pressed="true" title="Transparent" style="background:
+          repeating-conic-gradient(#888 0% 25%, #555 0% 50%) 50% / 12px 12px;"></button>
+        <button class="swatch" data-bg="sky" aria-pressed="false" title="Night sky" style="background:linear-gradient(180deg,#0a1430,#050a18);"></button>
+        <button class="swatch" data-bg="black" aria-pressed="false" title="Black" style="background:#000;"></button>
+        <button class="swatch" data-bg="white" aria-pressed="false" title="White" style="background:#fff;"></button>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="act" id="download">Download PNG</button>
+      <button class="act ghost" id="copyTip" type="button">Copy as image</button>
+    </div>
+
+    <p class="note">Renders at 2560&times;1440. The transparent option drops straight onto your mod's menu backgrounds. This is an original title treatment inspired by the game's look, not the game's actual logo.</p>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var canvas = document.getElementById("titleCanvas");
+  var ctx = canvas.getContext("2d");
+  // Render at 2x the display buffer for crisp export
+  var EXPORT_W = 2560, EXPORT_H = 1440;
+  canvas.width = EXPORT_W; canvas.height = EXPORT_H;
+
+  var state = {
+    text: "Console Combat",
+    font: "grenze",
+    style: "silver",
+    size: 132,
+    glow: 30,
+    spacing: 2,
+    crown: true,
+    twoLine: true,
+    bg: "transparent"
+  };
+
+  // Pointed / gothic display faces that evoke the game-title look.
+  var FONTS = {
+    grenze:       { stack: "'Grenze Gotisch', 'Cinzel', serif",   weight: 700 },
+    almendra:     { stack: "'Almendra Display', 'Cinzel', serif", weight: 400 },
+    metamorphous: { stack: "'Metamorphous', 'Cinzel', serif",     weight: 400 },
+    cinzeldec:    { stack: "'Cinzel Decorative', 'Cinzel', serif",weight: 700 },
+    grenzeserif:  { stack: "'Grenze', 'Cinzel', serif",           weight: 700 },
+    rocker:       { stack: "'New Rocker', 'Cinzel', serif",       weight: 400 },
+    pirata:       { stack: "'Pirata One', 'Cinzel', serif",       weight: 400 },
+    fraktur:      { stack: "'UnifrakturMaguntia', serif",         weight: 400 },
+    germania:     { stack: "'Germania One', 'Pirata One', serif", weight: 400 },
+    medieval:     { stack: "'MedievalSharp', 'Cinzel', serif",    weight: 400 },
+    eaglelake:    { stack: "'Eagle Lake', 'Cinzel', serif",       weight: 400 },
+    uncial:       { stack: "'Uncial Antiqua', 'Cinzel', serif",   weight: 400 },
+    cinzel:       { stack: "'Cinzel', Georgia, serif",            weight: 700 }
+  };
+
+  var STYLES = {
+    silver: {
+      fill: [[0,"#ffffff"],[0.18,"#eaf0ff"],[0.42,"#9fb2d8"],[0.52,"#5b6e97"],[0.6,"#c3d1ea"],[0.82,"#f2f6ff"],[1,"#b8c6e4"]],
+      stroke: "#2a3a5e", strokeW: 0.09, glow: "#8fb6ff", inner: "#dfe9ff", bevel: "#ffffff"
+    },
+    gold: {
+      fill: [[0,"#fff6d8"],[0.2,"#ffe9a0"],[0.44,"#e6b84f"],[0.54,"#9c7320"],[0.62,"#f0c968"],[0.82,"#fff2c4"],[1,"#d9a93f"]],
+      stroke: "#5a3f12", strokeW: 0.09, glow: "#ffd36b", inner: "#fff2c4", bevel: "#fffdf0"
+    },
+    ice: {
+      fill: [[0,"#ffffff"],[0.22,"#d6ecff"],[0.46,"#7fc0ff"],[0.54,"#2f74d6"],[0.64,"#9fd4ff"],[0.84,"#eaf6ff"],[1,"#6fb0f0"]],
+      stroke: "#143a63", strokeW: 0.1, glow: "#6fc8ff", inner: "#dff1ff", bevel: "#ffffff"
+    },
+    shadow: {
+      fill: [[0,"#8f9bbf"],[0.22,"#5a6688"],[0.46,"#333c58"],[0.54,"#1a2138"],[0.64,"#4a5676"],[0.84,"#6b78a0"],[1,"#2c344e"]],
+      stroke: "#0a0e1c", strokeW: 0.11, glow: "#4f6cc4", inner: "#9fb0e0", bevel: "#aab8e0"
+    }
+  };
+
+  function pxFont(sizePx) {
+    var f = FONTS[state.font] || FONTS.grenze;
+    return f.weight + " " + sizePx + "px " + f.stack;
+  }
+
+  // Draw crown-ish mark (three points + arcs) centered at x,y
+  function drawCrown(x, y, w, color, glowColor) {
+    var h = w * 0.62;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.shadowColor = glowColor;
+    ctx.shadowBlur = w * 0.3;
+    ctx.beginPath();
+    ctx.moveTo(-w/2, h*0.35);
+    ctx.lineTo(-w/2, -h*0.1);
+    ctx.lineTo(-w*0.28, h*0.05);
+    ctx.lineTo(-w*0.16, -h*0.5);
+    ctx.lineTo(0, h*0.02);
+    ctx.lineTo(w*0.16, -h*0.5);
+    ctx.lineTo(w*0.28, h*0.05);
+    ctx.lineTo(w/2, -h*0.1);
+    ctx.lineTo(w/2, h*0.35);
+    ctx.closePath();
+    var g = ctx.createLinearGradient(0, -h*0.5, 0, h*0.35);
+    g.addColorStop(0, "#ffffff");
+    g.addColorStop(0.5, color);
+    g.addColorStop(1, color);
+    ctx.fillStyle = g;
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function measureLine(line, sizePx, spacing) {
+    ctx.font = pxFont(sizePx);
+    var w = 0;
+    for (var i = 0; i < line.length; i++) {
+      w += ctx.measureText(line[i]).width;
+      if (i < line.length - 1) w += spacing;
+    }
+    return w;
+  }
+
+  function drawLine(line, cx, baseY, sizePx, spacing, st) {
+    ctx.font = pxFont(sizePx);
+    ctx.textBaseline = "alphabetic";
+    var total = measureLine(line, sizePx, spacing);
+    var x = cx - total / 2;
+
+    var top = baseY - sizePx * 0.78;
+    var grad = ctx.createLinearGradient(0, top, 0, baseY + sizePx * 0.12);
+    st.fill.forEach(function (s) { grad.addColorStop(s[0], s[1]); });
+
+    for (var i = 0; i < line.length; i++) {
+      var ch = line[i];
+      var cw = ctx.measureText(ch).width;
+
+      // outer glow pass
+      if (state.glow > 0) {
+        ctx.save();
+        ctx.shadowColor = st.glow;
+        ctx.shadowBlur = state.glow * 2.2;
+        ctx.fillStyle = st.glow;
+        ctx.globalAlpha = 0.5;
+        ctx.fillText(ch, x, baseY);
+        ctx.restore();
+      }
+
+      // dark stroke underlay (outline)
+      ctx.save();
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = st.stroke;
+      ctx.lineWidth = sizePx * st.strokeW;
+      ctx.strokeText(ch, x, baseY);
+      ctx.restore();
+
+      // main metallic fill
+      ctx.save();
+      ctx.fillStyle = grad;
+      ctx.fillText(ch, x, baseY);
+      ctx.restore();
+
+      // top bevel highlight
+      ctx.save();
+      ctx.globalAlpha = 0.6;
+      ctx.fillStyle = st.bevel;
+      ctx.translate(0, -sizePx * 0.015);
+      ctx.beginPath();
+      ctx.rect(x - 4, top, cw + 8, sizePx * 0.3);
+      ctx.clip();
+      ctx.fillText(ch, x, baseY);
+      ctx.restore();
+
+      x += cw + spacing;
+    }
+  }
+
+  function render() {
+    ctx.clearRect(0, 0, EXPORT_W, EXPORT_H);
+    paintBg(ctx, EXPORT_W, EXPORT_H, state.bg);
+
+    var st = STYLES[state.style];
+    var cx = EXPORT_W / 2;
+    var base = state.size * (EXPORT_W / 1280);
+    var spacing = state.spacing * (EXPORT_W / 1280);
+
+    var words = state.text.trim().length ? state.text.trim() : " ";
+    var lines;
+    if (state.twoLine && words.indexOf(" ") !== -1) {
+      var parts = words.split(/\s+/);
+      var mid = Math.ceil(parts.length / 2);
+      lines = [parts.slice(0, mid).join(" "), parts.slice(mid).join(" ")];
+    } else {
+      lines = [words];
+    }
+
+    var maxW = EXPORT_W * 0.84;
+    var fit = base;
+    for (var guard = 0; guard < 40; guard++) {
+      var widest = 0;
+      lines.forEach(function (ln) { widest = Math.max(widest, measureLine(ln, fit, spacing)); });
+      if (widest <= maxW || fit < 24) break;
+      fit *= 0.95;
+    }
+
+    var lineH = fit * 1.08;
+    var blockH = lineH * lines.length;
+    var crownGap = state.crown ? fit * 0.72 : 0;
+    var startY = (EXPORT_H - blockH - crownGap) / 2 + fit * 0.78 + crownGap;
+
+    if (state.crown) {
+      drawCrown(cx, startY - fit * 0.78 - crownGap * 0.45, fit * 0.9, st.inner, st.glow);
+    }
+
+    lines.forEach(function (ln, idx) {
+      drawLine(ln, cx, startY + idx * lineH, fit, spacing, st);
+    });
+
+    drawPreviewStars();
+  }
+
+  function paintBg(c, w, h, mode) {
+    if (mode === "transparent") return;
+    if (mode === "black") { c.fillStyle = "#000"; c.fillRect(0,0,w,h); return; }
+    if (mode === "white") { c.fillStyle = "#fff"; c.fillRect(0,0,w,h); return; }
+    if (mode === "sky") {
+      var g = c.createLinearGradient(0,0,0,h);
+      g.addColorStop(0,"#0a1430"); g.addColorStop(1,"#050a18");
+      c.fillStyle = g; c.fillRect(0,0,w,h);
+      var rg = c.createRadialGradient(w/2, h*0.42, 0, w/2, h*0.42, w*0.5);
+      rg.addColorStop(0,"rgba(61,111,240,0.22)"); rg.addColorStop(1,"rgba(61,111,240,0)");
+      c.fillStyle = rg; c.fillRect(0,0,w,h);
+    }
+  }
+
+  // Deterministic stars for sky-background export ambience
+  var starSeed = [];
+  (function seedStars(){
+    var s = 12345;
+    function rnd(){ s = (s*1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; }
+    for (var i=0;i<90;i++) starSeed.push([rnd(), rnd(), rnd()]);
+  })();
+  function drawPreviewStars() {
+    if (state.bg !== "sky") return;
+    ctx.save();
+    starSeed.forEach(function(st){
+      var x = st[0]*EXPORT_W, y = st[1]*EXPORT_H*0.75, r = st[2]*2.2+0.4;
+      ctx.globalAlpha = 0.3 + st[2]*0.5;
+      ctx.fillStyle = "#cfe0ff";
+      ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill();
+    });
+    ctx.restore();
+  }
+
+  // --- wiring ---
+  var txt = document.getElementById("txt");
+  txt.addEventListener("input", function(){ state.text = txt.value; render(); });
+
+  document.getElementById("styleRow").addEventListener("click", function(e){
+    var b = e.target.closest(".chip"); if (!b) return;
+    state.style = b.dataset.style;
+    this.querySelectorAll(".chip").forEach(function(c){ c.setAttribute("aria-pressed", c===b ? "true":"false"); });
+    render();
+  });
+
+  document.getElementById("fontRow").addEventListener("click", function(e){
+    var b = e.target.closest(".chip"); if (!b) return;
+    state.font = b.dataset.font;
+    this.querySelectorAll(".chip").forEach(function(c){ c.setAttribute("aria-pressed", c===b ? "true":"false"); });
+    if (document.fonts && document.fonts.load) {
+      document.fonts.load(pxFont(100)).then(render).catch(render);
+    }
+    render();
+  });
+
+  function slider(id, key, fmt) {
+    var el = document.getElementById(id);
+    var out = document.getElementById(id+"Val");
+    el.addEventListener("input", function(){
+      state[key] = parseInt(el.value,10);
+      out.textContent = fmt ? fmt(el.value) : el.value;
+      render();
+    });
+  }
+  slider("size","size");
+  slider("glow","glow");
+  slider("spacing","spacing");
+
+  document.getElementById("crown").addEventListener("change", function(){
+    state.crown = this.checked; this.closest(".toggle").classList.toggle("on", this.checked); render();
+  });
+  document.getElementById("twoLine").addEventListener("change", function(){
+    state.twoLine = this.checked; this.closest(".toggle").classList.toggle("on", this.checked); render();
+  });
+
+  document.getElementById("bgPick").addEventListener("click", function(e){
+    var b = e.target.closest(".swatch"); if (!b) return;
+    state.bg = b.dataset.bg;
+    this.querySelectorAll(".swatch").forEach(function(s){ s.setAttribute("aria-pressed", s===b ? "true":"false"); });
+    render();
+  });
+
+  function filename() {
+    var base = (state.text || "title").trim().toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+    return (base || "title") + "-" + state.style + ".png";
+  }
+
+  // Native browser download — works on any standard web host (GitHub Pages etc.)
+  var dlBtn = document.getElementById("download");
+  dlBtn.addEventListener("click", function(){
+    render();
+    canvas.toBlob(function(blob){
+      if (!blob) return;
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url; a.download = filename();
+      document.body.appendChild(a); a.click();
+      setTimeout(function(){ URL.revokeObjectURL(url); a.remove(); }, 1500);
+    }, "image/png");
+  });
+
+  var copyBtn = document.getElementById("copyTip");
+  copyBtn.addEventListener("click", function(){
+    render();
+    canvas.toBlob(function(blob){
+      if (navigator.clipboard && window.ClipboardItem) {
+        navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]).then(function(){
+          copyBtn.textContent = "Copied \u2713";
+          setTimeout(function(){ copyBtn.textContent = "Copy as image"; }, 1600);
+        }).catch(function(){
+          copyBtn.textContent = "Use Download \u2192";
+          setTimeout(function(){ copyBtn.textContent = "Copy as image"; }, 1800);
+        });
+      } else {
+        copyBtn.textContent = "Use Download \u2192";
+        setTimeout(function(){ copyBtn.textContent = "Copy as image"; }, 1800);
+      }
+    }, "image/png");
+  });
+
+  // Ensure display faces are loaded before painting
+  if (document.fonts && document.fonts.load) {
+    [
+      "700 100px 'Grenze Gotisch'",
+      "400 100px 'Almendra Display'",
+      "400 100px 'Metamorphous'",
+      "700 100px 'Cinzel Decorative'",
+      "700 100px 'Grenze'",
+      "400 100px 'New Rocker'",
+      "400 100px 'Pirata One'",
+      "400 100px 'UnifrakturMaguntia'",
+      "400 100px 'Germania One'",
+      "400 100px 'MedievalSharp'",
+      "400 100px 'Eagle Lake'",
+      "400 100px 'Uncial Antiqua'",
+      "700 100px 'Cinzel'"
+    ].forEach(function(spec){ document.fonts.load(spec).then(render).catch(function(){}); });
+    if (document.fonts.ready) document.fonts.ready.then(render);
+  }
+  render();
+})();
+</script>
+
+</body>
+</html>
