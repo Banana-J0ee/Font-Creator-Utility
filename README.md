@@ -1,8 +1,8 @@
 # Fantasy Title Maker
 
 A browser tool for making stylized, metallic game-style titles. Type your text, pick a
-gothic/fantasy font and a metallic finish, tweak the glow and spacing, choose a render
-quality, and download a high-resolution PNG — transparent-ready for dropping onto menus,
+gothic/fantasy font and a metallic finish, tweak the glow and spacing, choose a text
+size, and download a PNG — transparent-ready for dropping onto menus,
 banners, and promo art.
 
 **Live site:** https://banana-j0ee.github.io/Font-Creator-Utility/
@@ -12,9 +12,11 @@ banners, and promo art.
 - **13 display fonts** ranging from sharp gothic to blackletter, medieval, and clean Roman.
 - **4 metal finishes** — Silver Chrome, Royal Gold, Ice Blue, and Dark Mode — each with a
   layered gradient, dark outline, bevel highlight, and soft glow.
-- **Selectable render quality** — 720p, 1080p, 1440p, or 4K (all 16:9).
+- **Text size presets** — 24px to 512px. Letters come out the same height no matter how
+  long the title is; the image grows wider to fit.
 - **Crown mark** and **two-line stacking** toggles.
-- **Size, glow, and letter-spacing** sliders for fine control.
+- **Glow, letter-spacing, and padding** sliders for fine control.
+- Exports are **trimmed to the title**, plus your chosen padding.
 - **Download backgrounds** — transparent, night sky, black, or white.
 
 ## How it works

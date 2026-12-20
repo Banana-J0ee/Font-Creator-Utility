@@ -222,23 +222,18 @@
     </div>
 
     <div class="field full">
-      <label>Render quality</label>
-      <div class="styleRow" id="qualityRow">
-        <button class="chip" data-quality="240" aria-pressed="false">240p</button>
-        <button class="chip" data-quality="360" aria-pressed="false">360p</button>
-        <button class="chip" data-quality="480" aria-pressed="false">480p</button>
-        <button class="chip" data-quality="720" aria-pressed="false">720p</button>
-        <button class="chip" data-quality="1080" aria-pressed="false">1080p</button>
-        <button class="chip" data-quality="1440" aria-pressed="true">1440p</button>
-        <button class="chip" data-quality="4k" aria-pressed="false">4K</button>
-      </div>
-    </div>
-
-    <div class="field">
-      <label for="size">Size</label>
-      <div class="sliderRow">
-        <input id="size" type="range" min="60" max="190" value="132">
-        <span class="val" id="sizeVal">132</span>
+      <label>Text size (export)</label>
+      <div class="styleRow" id="sizeRow">
+        <button class="chip" data-size="24" aria-pressed="false">24px</button>
+        <button class="chip" data-size="32" aria-pressed="false">32px</button>
+        <button class="chip" data-size="48" aria-pressed="false">48px</button>
+        <button class="chip" data-size="64" aria-pressed="false">64px</button>
+        <button class="chip" data-size="96" aria-pressed="false">96px</button>
+        <button class="chip" data-size="128" aria-pressed="true">128px</button>
+        <button class="chip" data-size="192" aria-pressed="false">192px</button>
+        <button class="chip" data-size="256" aria-pressed="false">256px</button>
+        <button class="chip" data-size="384" aria-pressed="false">384px</button>
+        <button class="chip" data-size="512" aria-pressed="false">512px</button>
       </div>
     </div>
 
@@ -290,7 +285,7 @@
       <button class="act ghost" id="copyTip" type="button">Copy as image</button>
     </div>
 
-    <p class="note">The downloaded image is trimmed to fit the title. Render quality sets how sharp it is &mdash; higher means more detail. The transparent background drops straight onto any surface. These are original title treatments built from free, open-license fonts.</p>
+    <p class="note">Text size sets how tall the letters are in the download, so long and short titles come out with the same size lettering. The image is trimmed to fit the title, plus the padding you choose. The transparent background drops straight onto any surface. These are original title treatments built from free, open-license fonts.</p>
   </div>
 </div>
 
@@ -299,23 +294,25 @@
   "use strict";
   var canvas = document.getElementById("titleCanvas");
   var ctx = canvas.getContext("2d");
-  // Export resolution is selectable (16:9). The rendering math scales to
-  // width/1280, so the title keeps the same proportions at every quality.
-  var QUALITY = { "240": 426, "360": 640, "480": 854, "720": 1280, "1080": 1920, "1440": 2560, "4k": 3840 };
-  var EXPORT_W, EXPORT_H;
-  function applyQuality(key) {
-    EXPORT_W = QUALITY[key] || 2560;
-    EXPORT_H = Math.round(EXPORT_W * 9 / 16);
-    canvas.width = EXPORT_W;
-    canvas.height = EXPORT_H;
+
+  // The preview canvas is a fixed 16:9 buffer; titles shrink to fit it.
+  // Exports ignore it: they are drawn at the chosen text size on a canvas
+  // sized to the title, so longer titles get wider images, not smaller letters.
+  var PREVIEW_W = 2560, PREVIEW_H = 1440;
+  var PREVIEW_FONT = 264;   // largest letter size shown in the preview
+  var REF = 264;            // size that glow and spacing values are tuned for
+  var EXPORT_W, EXPORT_H;   // current canvas buffer size
+
+  function setCanvas(w, h) {
+    EXPORT_W = w; EXPORT_H = h;
+    canvas.width = w; canvas.height = h;
   }
 
   var state = {
     text: "Your Title",
-    quality: "1440",
+    textPx: 128,
     font: "grenze",
     style: "silver",
-    size: 132,
     glow: 30,
     spacing: 2,
     pad: 5,
@@ -324,7 +321,7 @@
     bg: "transparent"
   };
 
-  // Pointed / gothic display faces that evoke the game-title look.
+  // Pointed / gothic display faces.
   var FONTS = {
     grenze:       { stack: "'Grenze Gotisch', 'Cinzel', serif",   weight: 700 },
     almendra:     { stack: "'Almendra Display', 'Cinzel', serif", weight: 400 },
@@ -365,7 +362,20 @@
     return f.weight + " " + sizePx + "px " + f.stack;
   }
 
-  // Draw crown-ish mark (three points + arcs) centered at x,y
+  function spacingFor(fit) { return state.spacing * fit / 132; }
+  function glowBlurFor(fit) { return state.glow * 2.2 * fit / REF; }
+
+  function getLines() {
+    var words = state.text.trim().length ? state.text.trim() : " ";
+    if (state.twoLine && words.indexOf(" ") !== -1) {
+      var parts = words.split(/\s+/);
+      var mid = Math.ceil(parts.length / 2);
+      return [parts.slice(0, mid).join(" "), parts.slice(mid).join(" ")];
+    }
+    return [words];
+  }
+
+  // Crown mark centered at x,y
   function drawCrown(x, y, w, color, glowColor) {
     var h = w * 0.62;
     ctx.save();
@@ -411,6 +421,7 @@
     var top = baseY - sizePx * 0.78;
     var grad = ctx.createLinearGradient(0, top, 0, baseY + sizePx * 0.12);
     st.fill.forEach(function (s) { grad.addColorStop(s[0], s[1]); });
+    var blur = glowBlurFor(sizePx);
 
     for (var i = 0; i < line.length; i++) {
       var ch = line[i];
@@ -420,7 +431,7 @@
       if (state.glow > 0) {
         ctx.save();
         ctx.shadowColor = st.glow;
-        ctx.shadowBlur = state.glow * 2.2;
+        ctx.shadowBlur = blur;
         ctx.fillStyle = st.glow;
         ctx.globalAlpha = 0.5;
         ctx.fillText(ch, x, baseY);
@@ -456,34 +467,14 @@
     }
   }
 
-  function render() {
+  // Draw the whole scene at letter size `fit`, centered in the current buffer.
+  function drawScene(fit, lines) {
     ctx.clearRect(0, 0, EXPORT_W, EXPORT_H);
     paintBg(ctx, EXPORT_W, EXPORT_H, state.bg);
 
     var st = STYLES[state.style];
     var cx = EXPORT_W / 2;
-    var base = state.size * (EXPORT_W / 1280);
-    var spacing = state.spacing * (EXPORT_W / 1280);
-
-    var words = state.text.trim().length ? state.text.trim() : " ";
-    var lines;
-    if (state.twoLine && words.indexOf(" ") !== -1) {
-      var parts = words.split(/\s+/);
-      var mid = Math.ceil(parts.length / 2);
-      lines = [parts.slice(0, mid).join(" "), parts.slice(mid).join(" ")];
-    } else {
-      lines = [words];
-    }
-
-    var maxW = EXPORT_W * 0.84;
-    var fit = base;
-    for (var guard = 0; guard < 40; guard++) {
-      var widest = 0;
-      lines.forEach(function (ln) { widest = Math.max(widest, measureLine(ln, fit, spacing)); });
-      if (widest <= maxW || fit < 24) break;
-      fit *= 0.95;
-    }
-
+    var spacing = spacingFor(fit);
     var lineH = fit * 1.08;
     var blockH = lineH * lines.length;
     var crownGap = state.crown ? fit * 0.72 : 0;
@@ -492,12 +483,25 @@
     if (state.crown) {
       drawCrown(cx, startY - fit * 0.78 - crownGap * 0.45, fit * 0.9, st.inner, st.glow);
     }
-
     lines.forEach(function (ln, idx) {
       drawLine(ln, cx, startY + idx * lineH, fit, spacing, st);
     });
+    drawStars();
+  }
 
-    drawPreviewStars();
+  // Preview: fixed 16:9 stage, title shrunk to fit if it is too wide.
+  function render() {
+    if (EXPORT_W !== PREVIEW_W || EXPORT_H !== PREVIEW_H) setCanvas(PREVIEW_W, PREVIEW_H);
+    var lines = getLines();
+    var maxW = PREVIEW_W * 0.84;
+    var fit = PREVIEW_FONT;
+    for (var guard = 0; guard < 60; guard++) {
+      var widest = 0;
+      lines.forEach(function (ln) { widest = Math.max(widest, measureLine(ln, fit, spacingFor(fit))); });
+      if (widest <= maxW || fit < 12) break;
+      fit *= 0.95;
+    }
+    drawScene(fit, lines);
   }
 
   function paintBg(c, w, h, mode) {
@@ -508,24 +512,25 @@
       var g = c.createLinearGradient(0,0,0,h);
       g.addColorStop(0,"#0a1430"); g.addColorStop(1,"#050a18");
       c.fillStyle = g; c.fillRect(0,0,w,h);
-      var rg = c.createRadialGradient(w/2, h*0.42, 0, w/2, h*0.42, w*0.5);
+      var rg = c.createRadialGradient(w/2, h*0.42, 0, w/2, h*0.42, Math.max(w, h)*0.5);
       rg.addColorStop(0,"rgba(61,111,240,0.22)"); rg.addColorStop(1,"rgba(61,111,240,0)");
       c.fillStyle = rg; c.fillRect(0,0,w,h);
     }
   }
 
-  // Deterministic stars for sky-background export ambience
+  // Deterministic stars for the night-sky background
   var starSeed = [];
   (function seedStars(){
     var s = 12345;
     function rnd(){ s = (s*1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; }
     for (var i=0;i<90;i++) starSeed.push([rnd(), rnd(), rnd()]);
   })();
-  function drawPreviewStars() {
+  function drawStars() {
     if (state.bg !== "sky") return;
+    var k = Math.max(0.4, Math.min(EXPORT_W, EXPORT_H) / PREVIEW_H);
     ctx.save();
     starSeed.forEach(function(st){
-      var x = st[0]*EXPORT_W, y = st[1]*EXPORT_H*0.75, r = st[2]*2.2+0.4;
+      var x = st[0]*EXPORT_W, y = st[1]*EXPORT_H*0.75, r = (st[2]*2.2+0.4) * k;
       ctx.globalAlpha = 0.3 + st[2]*0.5;
       ctx.fillStyle = "#cfe0ff";
       ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill();
@@ -533,7 +538,7 @@
     ctx.restore();
   }
 
-  // Find the tight bounding box of drawn (non-transparent) pixels.
+  // Tight bounding box of drawn (non-transparent) pixels.
   function contentBounds(c) {
     var img;
     try { img = c.getImageData(0, 0, EXPORT_W, EXPORT_H); }
@@ -555,25 +560,49 @@
     return { x: minX, y: minY, w: maxX - minX + 1, h: maxY - minY + 1 };
   }
 
-  // Produce a PNG blob trimmed to the title, at the current render quality.
+  // Export: draw at the exact chosen text size on a canvas big enough for the
+  // whole title, trim to the lettering, then add the padding.
+  var MAX_SIDE = 16000; // browsers refuse larger canvases
   function exportBlob(cb) {
+    var lines = getLines();
+    var fit = state.textPx;
+    var widest = 0;
+    lines.forEach(function (ln) { widest = Math.max(widest, measureLine(ln, fit, spacingFor(fit))); });
+    var crownGap = state.crown ? fit * 0.72 : 0;
+    var blockH = fit * 1.08 * lines.length + crownGap;
+    var pad = Math.round(fit * state.pad / 50);
+    var margin = Math.ceil(fit * 0.6 + glowBlurFor(fit) * 3) + pad;
+    var W = Math.ceil(widest + margin * 2);
+    var H = Math.ceil(blockH + margin * 2);
+    if (W > MAX_SIDE || H > MAX_SIDE) {
+      var s = Math.min(MAX_SIDE / W, MAX_SIDE / H);
+      fit = Math.floor(fit * s); pad = Math.round(pad * s);
+      W = Math.floor(W * s); H = Math.floor(H * s);
+    }
+    setCanvas(W, H);
+
+    // Measure the lettering alone (transparent) for tight bounds incl. glow.
     var savedBg = state.bg;
-    // Measure the title alone (transparent) to get tight bounds including glow.
     state.bg = "transparent";
-    render();
+    drawScene(fit, lines);
     var box = contentBounds(ctx);
-    // Re-render with the chosen background, then crop from it.
+    // Redraw with the chosen background and crop from that.
     state.bg = savedBg;
-    render();
-    if (!box) { canvas.toBlob(cb, "image/png"); return; }
-    var pad = Math.round(Math.max(box.w, box.h) * (state.pad / 100));
-    var x = Math.max(0, box.x - pad);
-    var y = Math.max(0, box.y - pad);
-    var w = Math.min(EXPORT_W - x, box.w + pad * 2);
-    var h = Math.min(EXPORT_H - y, box.h + pad * 2);
+    drawScene(fit, lines);
+
     var out = document.createElement("canvas");
-    out.width = w; out.height = h;
-    out.getContext("2d").drawImage(canvas, x, y, w, h, 0, 0, w, h);
+    if (box) {
+      var x = Math.max(0, box.x - pad);
+      var y = Math.max(0, box.y - pad);
+      var w = Math.min(W - x, box.w + pad * 2);
+      var h = Math.min(H - y, box.h + pad * 2);
+      out.width = w; out.height = h;
+      out.getContext("2d").drawImage(canvas, x, y, w, h, 0, 0, w, h);
+    } else {
+      out.width = W; out.height = H;
+      out.getContext("2d").drawImage(canvas, 0, 0);
+    }
+    render(); // restore the preview
     out.toBlob(cb, "image/png");
   }
 
@@ -581,33 +610,32 @@
   var txt = document.getElementById("txt");
   txt.addEventListener("input", function(){ state.text = txt.value; render(); });
 
-  document.getElementById("styleRow").addEventListener("click", function(e){
-    var b = e.target.closest(".chip"); if (!b) return;
-    state.style = b.dataset.style;
-    this.querySelectorAll(".chip").forEach(function(c){ c.setAttribute("aria-pressed", c===b ? "true":"false"); });
-    render();
-  });
-
-  document.getElementById("fontRow").addEventListener("click", function(e){
-    var b = e.target.closest(".chip"); if (!b) return;
+  function chipRow(id, onPick) {
+    document.getElementById(id).addEventListener("click", function(e){
+      var b = e.target.closest(".chip"); if (!b) return;
+      this.querySelectorAll(".chip").forEach(function(c){ c.setAttribute("aria-pressed", c===b ? "true":"false"); });
+      onPick(b);
+    });
+  }
+  chipRow("styleRow", function(b){ state.style = b.dataset.style; render(); });
+  chipRow("sizeRow", function(b){ state.textPx = parseInt(b.dataset.size, 10); render(); });
+  chipRow("fontRow", function(b){
     state.font = b.dataset.font;
-    this.querySelectorAll(".chip").forEach(function(c){ c.setAttribute("aria-pressed", c===b ? "true":"false"); });
     if (document.fonts && document.fonts.load) {
       document.fonts.load(pxFont(100)).then(render).catch(render);
     }
     render();
   });
 
-  function slider(id, key, fmt) {
+  function slider(id, key) {
     var el = document.getElementById(id);
     var out = document.getElementById(id+"Val");
     el.addEventListener("input", function(){
       state[key] = parseInt(el.value,10);
-      out.textContent = fmt ? fmt(el.value) : el.value;
+      out.textContent = el.value;
       render();
     });
   }
-  slider("size","size");
   slider("glow","glow");
   slider("spacing","spacing");
   slider("pad","pad");
@@ -626,22 +654,13 @@
     render();
   });
 
-  document.getElementById("qualityRow").addEventListener("click", function(e){
-    var b = e.target.closest(".chip"); if (!b) return;
-    state.quality = b.dataset.quality;
-    this.querySelectorAll(".chip").forEach(function(c){ c.setAttribute("aria-pressed", c===b ? "true":"false"); });
-    applyQuality(state.quality);
-    render();
-  });
-
   function filename() {
     var base = (state.text || "title").trim().toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
-    return (base || "title") + "-" + state.style + ".png";
+    return (base || "title") + "-" + state.style + "-" + state.textPx + "px.png";
   }
 
   // Native browser download — works on any standard web host (GitHub Pages etc.)
-  var dlBtn = document.getElementById("download");
-  dlBtn.addEventListener("click", function(){
+  document.getElementById("download").addEventListener("click", function(){
     exportBlob(function(blob){
       if (!blob) return;
       var url = URL.createObjectURL(blob);
@@ -655,7 +674,7 @@
   var copyBtn = document.getElementById("copyTip");
   copyBtn.addEventListener("click", function(){
     exportBlob(function(blob){
-      if (navigator.clipboard && window.ClipboardItem) {
+      if (blob && navigator.clipboard && window.ClipboardItem) {
         navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]).then(function(){
           copyBtn.textContent = "Copied \u2713";
           setTimeout(function(){ copyBtn.textContent = "Copy as image"; }, 1600);
@@ -670,7 +689,7 @@
     });
   });
 
-  // Ensure display faces are loaded before painting
+  // Make sure the display faces are loaded before painting
   if (document.fonts && document.fonts.load) {
     [
       "700 100px 'Grenze Gotisch'",
@@ -689,7 +708,6 @@
     ].forEach(function(spec){ document.fonts.load(spec).then(render).catch(function(){}); });
     if (document.fonts.ready) document.fonts.ready.then(render);
   }
-  applyQuality(state.quality);
   render();
 })();
 </script>
