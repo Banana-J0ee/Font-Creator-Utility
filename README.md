@@ -1,9 +1,9 @@
-# Console Combat Title Maker
+# Fantasy Title Maker
 
-A browser tool for making stylized, Kingdom Hearts–inspired game titles. Type your
-text, pick a gothic/fantasy font and a metallic finish, tweak the glow and spacing,
-and download a high-resolution PNG — transparent-ready for dropping onto mod menus
-and promo art.
+A browser tool for making stylized, metallic game-style titles. Type your text, pick a
+gothic/fantasy font and a metallic finish, tweak the glow and spacing, choose a render
+quality, and download a high-resolution PNG — transparent-ready for dropping onto menus,
+banners, and promo art.
 
 **Live site:** https://banana-j0ee.github.io/Font-Creator-Utility/
 
@@ -12,10 +12,10 @@ and promo art.
 - **13 display fonts** ranging from sharp gothic to blackletter, medieval, and clean Roman.
 - **4 metal finishes** — Silver Chrome, Royal Gold, Ice Blue, and Dark Mode — each with a
   layered gradient, dark outline, bevel highlight, and soft glow.
+- **Selectable render quality** — 720p, 1080p, 1440p, or 4K (all 16:9).
 - **Crown mark** and **two-line stacking** toggles.
 - **Size, glow, and letter-spacing** sliders for fine control.
 - **Download backgrounds** — transparent, night sky, black, or white.
-- Exports at **2560×1440** PNG.
 
 ## How it works
 
@@ -40,5 +40,5 @@ Just open `index.html` in any modern browser, or visit the live GitHub Pages lin
 All fonts are free, open-license faces from [Google Fonts](https://fonts.google.com)
 (Grenze Gotisch, Almendra Display, Metamorphous, Cinzel / Cinzel Decorative, Grenze,
 New Rocker, Pirata One, UnifrakturMaguntia, Germania One, MedievalSharp, Eagle Lake,
-Uncial Antiqua, Jost). They were chosen to *evoke* the look of fantasy game titles —
-this is an original treatment, not the actual trademarked logo of any game.
+Uncial Antiqua, Jost). They were chosen to evoke a fantasy title look. These are
+original title treatments, not any existing logo.

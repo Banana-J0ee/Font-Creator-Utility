@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Console Combat Title Maker</title>
+<title>Fantasy Title Maker</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cinzel+Decorative:wght@700;900&family=Grenze+Gotisch:wght@500;700;900&family=Grenze:wght@700&family=Metamorphous&family=Pirata+One&family=MedievalSharp&family=Almendra+Display&family=New+Rocker&family=UnifrakturMaguntia&family=Germania+One&family=Uncial+Antiqua&family=Eagle+Lake&family=Jost:wght@400;500;600&display=swap">
 <style>
   /* Layout: a dark "night sky" stage up top where the title renders on canvas,
@@ -178,8 +178,8 @@
 
 <div class="wrap">
   <header>
-    <h1>Console Combat Title Maker</h1>
-    <p>Kingdom-of-light title treatment</p>
+    <h1>Fantasy Title Maker</h1>
+    <p>Metallic title treatment</p>
   </header>
 
   <div class="stage">
@@ -189,7 +189,7 @@
   <div class="controls">
     <div class="field full">
       <label for="txt">Title text</label>
-      <input id="txt" type="text" value="Console Combat" autocomplete="off" spellcheck="false">
+      <input id="txt" type="text" value="Your Title" autocomplete="off" spellcheck="false">
     </div>
 
     <div class="field full">
@@ -218,6 +218,16 @@
         <button class="chip" data-style="gold" aria-pressed="false">Royal Gold</button>
         <button class="chip" data-style="ice" aria-pressed="false">Ice Blue</button>
         <button class="chip" data-style="shadow" aria-pressed="false">Dark Mode</button>
+      </div>
+    </div>
+
+    <div class="field full">
+      <label>Render quality</label>
+      <div class="styleRow" id="qualityRow">
+        <button class="chip" data-quality="720" aria-pressed="false">720p</button>
+        <button class="chip" data-quality="1080" aria-pressed="false">1080p</button>
+        <button class="chip" data-quality="1440" aria-pressed="true">1440p</button>
+        <button class="chip" data-quality="4k" aria-pressed="false">4K</button>
       </div>
     </div>
 
@@ -269,7 +279,7 @@
       <button class="act ghost" id="copyTip" type="button">Copy as image</button>
     </div>
 
-    <p class="note">Renders at 2560&times;1440. The transparent option drops straight onto your mod's menu backgrounds. This is an original title treatment inspired by the game's look, not the game's actual logo.</p>
+    <p class="note">Pick a render quality above &mdash; higher is sharper and larger. The transparent background drops straight onto any surface. These are original title treatments built from free, open-license fonts.</p>
   </div>
 </div>
 
@@ -278,12 +288,20 @@
   "use strict";
   var canvas = document.getElementById("titleCanvas");
   var ctx = canvas.getContext("2d");
-  // Render at 2x the display buffer for crisp export
-  var EXPORT_W = 2560, EXPORT_H = 1440;
-  canvas.width = EXPORT_W; canvas.height = EXPORT_H;
+  // Export resolution is selectable (16:9). The rendering math scales to
+  // width/1280, so the title keeps the same proportions at every quality.
+  var QUALITY = { "720": 1280, "1080": 1920, "1440": 2560, "4k": 3840 };
+  var EXPORT_W, EXPORT_H;
+  function applyQuality(key) {
+    EXPORT_W = QUALITY[key] || 2560;
+    EXPORT_H = Math.round(EXPORT_W * 9 / 16);
+    canvas.width = EXPORT_W;
+    canvas.height = EXPORT_H;
+  }
 
   var state = {
-    text: "Console Combat",
+    text: "Your Title",
+    quality: "1440",
     font: "grenze",
     style: "silver",
     size: 132,
@@ -551,6 +569,14 @@
     render();
   });
 
+  document.getElementById("qualityRow").addEventListener("click", function(e){
+    var b = e.target.closest(".chip"); if (!b) return;
+    state.quality = b.dataset.quality;
+    this.querySelectorAll(".chip").forEach(function(c){ c.setAttribute("aria-pressed", c===b ? "true":"false"); });
+    applyQuality(state.quality);
+    render();
+  });
+
   function filename() {
     var base = (state.text || "title").trim().toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
     return (base || "title") + "-" + state.style + ".png";
@@ -608,6 +634,7 @@
     ].forEach(function(spec){ document.fonts.load(spec).then(render).catch(function(){}); });
     if (document.fonts.ready) document.fonts.ready.then(render);
   }
+  applyQuality(state.quality);
   render();
 })();
 </script>
