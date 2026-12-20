@@ -224,6 +224,9 @@
     <div class="field full">
       <label>Render quality</label>
       <div class="styleRow" id="qualityRow">
+        <button class="chip" data-quality="240" aria-pressed="false">240p</button>
+        <button class="chip" data-quality="360" aria-pressed="false">360p</button>
+        <button class="chip" data-quality="480" aria-pressed="false">480p</button>
         <button class="chip" data-quality="720" aria-pressed="false">720p</button>
         <button class="chip" data-quality="1080" aria-pressed="false">1080p</button>
         <button class="chip" data-quality="1440" aria-pressed="true">1440p</button>
@@ -290,7 +293,7 @@
   var ctx = canvas.getContext("2d");
   // Export resolution is selectable (16:9). The rendering math scales to
   // width/1280, so the title keeps the same proportions at every quality.
-  var QUALITY = { "720": 1280, "1080": 1920, "1440": 2560, "4k": 3840 };
+  var QUALITY = { "240": 426, "360": 640, "480": 854, "720": 1280, "1080": 1920, "1440": 2560, "4k": 3840 };
   var EXPORT_W, EXPORT_H;
   function applyQuality(key) {
     EXPORT_W = QUALITY[key] || 2560;
