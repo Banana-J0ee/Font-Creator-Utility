@@ -259,6 +259,14 @@
     </div>
 
     <div class="field">
+      <label for="pad">Padding</label>
+      <div class="sliderRow">
+        <input id="pad" type="range" min="0" max="50" value="5">
+        <span class="val" id="padVal">5</span>
+      </div>
+    </div>
+
+    <div class="field">
       <label>Extras</label>
       <div class="toggleRow">
         <label class="toggle on"><input type="checkbox" id="crown" checked> Crown mark</label>
@@ -310,6 +318,7 @@
     size: 132,
     glow: 30,
     spacing: 2,
+    pad: 5,
     crown: true,
     twoLine: true,
     bg: "transparent"
@@ -362,7 +371,7 @@
     ctx.save();
     ctx.translate(x, y);
     ctx.shadowColor = glowColor;
-    ctx.shadowBlur = w * 0.3;
+    ctx.shadowBlur = w * 0.3 * (state.glow / 30);
     ctx.beginPath();
     ctx.moveTo(-w/2, h*0.35);
     ctx.lineTo(-w/2, -h*0.1);
@@ -557,7 +566,7 @@
     state.bg = savedBg;
     render();
     if (!box) { canvas.toBlob(cb, "image/png"); return; }
-    var pad = Math.max(8, Math.round(EXPORT_W * 0.012));
+    var pad = Math.round(Math.max(box.w, box.h) * (state.pad / 100));
     var x = Math.max(0, box.x - pad);
     var y = Math.max(0, box.y - pad);
     var w = Math.min(EXPORT_W - x, box.w + pad * 2);
@@ -601,6 +610,7 @@
   slider("size","size");
   slider("glow","glow");
   slider("spacing","spacing");
+  slider("pad","pad");
 
   document.getElementById("crown").addEventListener("change", function(){
     state.crown = this.checked; this.closest(".toggle").classList.toggle("on", this.checked); render();
